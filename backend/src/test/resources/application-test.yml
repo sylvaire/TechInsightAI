@@ -1,0 +1,79 @@
+# Test Configuration
+spring:
+  application:
+    name: techinsight-backend-test
+
+  # H2 Test Database
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+
+  # H2 Console (optional, for debugging)
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # Redis Configuration (embedded)
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 1
+
+  # JPA/Hibernate Configuration
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+# Logging Configuration for Tests
+logging:
+  level:
+    com.techinsight: DEBUG
+    org.springframework.web.reactive: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# TechInsight Test Configuration
+techinsight:
+  # Disable actual API calls during tests
+  openai:
+    api-key: test-key
+    base-url: http://localhost:8080/test
+    timeout: 1s
+    max-retries: 0
+
+  # Disable scheduler during tests
+  scheduler:
+    enabled: false
+
+  # Test crawler configuration
+  crawler:
+    default-time-range: 1h
+    batch-size: 10
+    max-concurrent-fetches: 1
+
+# Test Settings
+test:
+  openai:
+    enabled: false  # Disable real OpenAI API calls
+  crawl:
+    enabled: false  # Disable real crawling
+
+# Management Endpoints for Tests
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

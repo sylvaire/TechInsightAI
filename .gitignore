@@ -1,0 +1,125 @@
+# 依赖目录
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# 构建输出
+dist/
+dist-ssr/
+*.local
+
+# 环境变量
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# 编辑器和IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 日志文件
+logs/
+*.log
+
+# 临时文件
+*.tmp
+*.temp
+
+# 测试覆盖率报告
+coverage/
+.nyc_output
+
+# 缓存目录
+.cache/
+.parcel-cache/
+
+# 后端编译文件
+backend/target/
+backend/out/
+backend/.gradle/
+backend/build/
+backend/spring.log*
+
+# 后端开发工具
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# 前端开发依赖
+frontend/.vite/
+frontend/coverage/
+
+# 数据库文件
+*.db
+*.sqlite
+*.sqlite3
+
+# 备份文件
+*.bak
+*.backup
+
+# 压缩文件
+*.zip
+*.tar.gz
+*.rar
+
+# 证书和密钥
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Docker相关
+docker-compose.override.yml
+.dockerignore
+
+# 临时脚本
+*.sh.bak
+
+# 编译时的中间文件
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+# 生成的资源文件
+*.pid
+*.seed
+*.pid.lock
+
+# 依赖锁文件（保留yarn.lock或package-lock.json，删除另一个）
+# package-lock.json
+# yarn.lock
+
+# 运维相关
+ansible/
+terraform/
+kube/
+
+# 文档构建
+docs/_build/
+site/
+
+# 其他
+.sass-cache/
+connect.lock
+typings/
+e2e/*.js
+e2e/*.map

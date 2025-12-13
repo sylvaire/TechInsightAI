@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.techinsight.repository.ArticleMapper">
+
+    <!-- 结果集映射 -->
+    <resultMap id="ArticleResultMap" type="com.techinsight.domain.Article">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="source" property="source"/>
+        <result column="url" property="url"/>
+        <result column="raw_content" property="rawContent"/>
+        <result column="summary" property="summary"/>
+        <result column="category" property="category"/>
+        <result column="keywords" property="keywords"/>
+        <result column="depth_level" property="depthLevel"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="deleted" property="deleted"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, title, source, url, raw_content, summary, category, keywords,
+        depth_level, publish_time, create_time, update_time, deleted
+    </sql>
+
+    <!-- 查询今日文章列表 -->
+    <select id="selectTodayArticles" resultMap="ArticleResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM articles
+        WHERE DATE(create_time) = CURRENT_DATE
+          AND deleted = 0
+        ORDER BY create_time DESC
+        LIMIT 100
+    </select>
+
+    <!-- 按分类查询文章 -->
+    <select id="selectByCategory" parameterType="string" resultMap="ArticleResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM articles
+        WHERE category = #{category}
+          AND deleted = 0
+        ORDER BY create_time DESC
+        LIMIT 100
+    </select>
+
+    <!-- 关键词搜索 -->
+    <select id="searchByKeyword" parameterType="string" resultMap="ArticleResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM articles
+        WHERE (title ILIKE CONCAT('%', #{keyword}, '%')
+           OR summary ILIKE CONCAT('%', #{keyword}, '%')
+           OR keywords ILIKE CONCAT('%', #{keyword}, '%'))
+          AND deleted = 0
+        ORDER BY create_time DESC
+        LIMIT 50
+    </select>
+
+    <!-- 查询最近N小时的文章 -->
+    <select id="selectRecentArticles" parameterType="int" resultMap="ArticleResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM articles
+        WHERE publish_time >= NOW() - INTERVAL '#{hours} hours'
+          AND deleted = 0
+        ORDER BY publish_time DESC
+    </select>
+
+    <!-- 检查URL是否已存在 -->
+    <select id="selectCountByUrl" parameterType="string" resultType="int">
+        SELECT COUNT(*)
+        FROM articles
+        WHERE url = #{url}
+          AND deleted = 0
+    </select>
+
+    <!-- 批量插入文章 -->
+    <insert id="batchInsertArticles" parameterType="java.util.List">
+        INSERT INTO articles (
+            title, source, url, raw_content, summary, category,
+            keywords, depth_level, publish_time, create_time, update_time, deleted
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.title},
+                #{item.source},
+                #{item.url},
+                #{item.rawContent},
+                #{item.summary},
+                #{item.category},
+                #{item.keywords},
+                #{item.depthLevel},
+                #{item.publishTime},
+                NOW(),
+                NOW(),
+                0
+            )
+        </foreach>
+        ON CONFLICT (url) DO NOTHING
+    </insert>
+
+    <!-- 更新文章摘要和分类 -->
+    <update id="updateArticleSummary" parameterType="map">
+        UPDATE articles
+        SET summary = #{summary},
+            category = #{category},
+            keywords = #{keywords},
+            depth_level = #{depthLevel},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
+    <!-- 删除过期文章（超过7天） -->
+    <delete id="deleteExpiredArticles">
+        DELETE FROM articles
+        WHERE create_time &lt; NOW() - INTERVAL '7 days'
+          AND deleted = 0
+    </delete>
+
+    <!-- 统计今日文章数量 -->
+    <select id="countTodayArticles" resultType="int">
+        SELECT COUNT(*)
+        FROM articles
+        WHERE DATE(create_time) = CURRENT_DATE
+          AND deleted = 0
+    </select>
+
+    <!-- 按分类统计文章数量 -->
+    <select id="countByCategory" parameterType="string" resultType="int">
+        SELECT COUNT(*)
+        FROM articles
+        WHERE category = #{category}
+          AND deleted = 0
+    </select>
+
+    <!-- 获取最新文章 -->
+    <select id="selectLatestArticles" resultMap="ArticleResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM articles
+        WHERE deleted = 0
+        ORDER BY create_time DESC
+        LIMIT 10
+    </select>
+</mapper>

@@ -1,0 +1,265 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: techinsight-backend
+
+  # PostgreSQL Database
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:techinsight}
+    username: ${DB_USERNAME:techinsight}
+    password: ${DB_PASSWORD:techinsight123}
+
+  # Redis Configuration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DB:0}
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+  # OpenAI Configuration - 支持第三方接口
+  openai:
+    # API Key（必需）
+    api-key: ${OPENAI_API_KEY:your-openai-api-key}
+
+    # 第三方接口 Base URL（支持多种第三方服务）
+    # 官方接口：https://api.openai.com/v1
+    # Azure OpenAI：https://{resource-name}.openai.azure.com/openai/deployments/{deployment-name}
+    # 第三方代理接口：https://api.xx.com/v1
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+
+    # 请求超时时间
+    timeout: ${OPENAI_TIMEOUT:30s}
+
+    # 最大重试次数
+    max-retries: ${OPENAI_MAX_RETRIES:3}
+
+    # 模型名称（根据第三方接口调整）
+    model: ${OPENAI_MODEL:gpt-3.5-turbo}
+
+    # 请求头（可添加第三方接口需要的额外头信息）
+    headers:
+      # 示例：添加自定义头
+      # X-Custom-Header: value
+      # Authorization: Bearer ${OPENAI_API_KEY}
+
+    # 代理配置（如果第三方接口需要代理）
+    proxy:
+      enabled: ${OPENAI_PROXY_ENABLED:false}
+      host: ${OPENAI_PROXY_HOST:}
+      port: ${OPENAI_PROXY_PORT:}
+      username: ${OPENAI_PROXY_USERNAME:}
+      password: ${OPENAI_PROXY_PASSWORD:}
+
+    # 连接池配置
+    connection-pool:
+      max-idle-connections: ${OPENAI_MAX_IDLE_CONNECTIONS:5}
+      keep-alive-duration: ${OPENAI_KEEP_ALIVE_DURATION:5m}
+
+    # 第三方接口特定配置
+    third-party:
+      # 是否为 Azure OpenAI
+      is-azure: ${OPENAI_IS_AZURE:false}
+      # Azure 特定配置
+      azure:
+        api-version: ${OPENAI_AZURE_API_VERSION:2023-12-01-preview}
+        resource-name: ${OPENAI_AZURE_RESOURCE_NAME:}
+        deployment-name: ${OPENAI_AZURE_DEPLOYMENT_NAME:}
+
+      # 是否为自定义第三方接口
+      is-custom: ${OPENAI_IS_CUSTOM:false}
+      # 自定义接口配置
+      custom:
+        # API 版本路径（例如：/v1, /api/v1等）
+        api-version-path: ${OPENAI_CUSTOM_API_VERSION_PATH:/v1}
+        # 是否需要在 URL 中包含模型名称
+        include-model-in-url: ${OPENAI_CUSTOM_INCLUDE_MODEL:true}
+        # 自定义请求格式
+        custom-request-format: ${OPENAI_CUSTOM_REQUEST_FORMAT:openai}
+
+  # Mail Configuration
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+# MyBatis Plus Configuration
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+# Logging Configuration - 完善的日志配置
+logging:
+  level:
+    com.techinsight: DEBUG
+    org.springframework.web.reactive: DEBUG
+    reactor.netty: INFO
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.data.mongodb: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n"
+    # 错误日志专用格式
+    error: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n%ex"
+  file:
+    name: logs/techinsight.log
+    # 单个文件最大100MB
+    max-size: 100MB
+    # 保留30天
+    max-history: 30
+    # 总文件大小限制1GB
+    total-size-cap: 1GB
+  logback:
+    rollingpolicy:
+      # 启用滚动文件
+      max-file-size: 100MB
+      max-history: 30
+      total-size-cap: 1GB
+  # 结构化日志配置
+  json:
+    enabled: false
+  # 异步日志配置
+  async:
+    enabled: true
+    queue-size: 1024
+    discarding-threshold: 0
+
+# TechInsight 错误处理配置
+techinsight:
+  # 错误处理配置
+  error:
+    # 是否发送错误邮件通知
+    email-notification:
+      enabled: false
+      threshold: ERROR
+    # 错误日志级别
+    log-level: WARN
+    # 是否记录堆栈跟踪
+    stack-trace: true
+    # 敏感信息过滤
+    sensitive-fields:
+      - password
+      - token
+      - api-key
+      - secret
+
+  # 日志配置
+  logging:
+    # 请求日志
+    request:
+      enabled: true
+      include-headers: true
+      include-body: false
+      max-body-size: 1024
+    # 响应日志
+    response:
+      enabled: true
+      include-headers: false
+      include-body: false
+    # 性能日志
+    performance:
+      enabled: true
+      threshold-ms: 1000
+    # 数据库操作日志
+    database:
+      enabled: true
+      slow-query-threshold-ms: 500
+
+# TechInsight Specific Configuration
+techinsight:
+  # Crawler Configuration
+  crawler:
+    default-time-range: 24h
+    batch-size: 50
+    max-concurrent-fetches: 5
+    fetch-interval: 30s
+
+  # GitHub Configuration
+  github:
+    token: ${GITHUB_TOKEN:}
+    api-url: https://api.github.com
+    trending-since-days: 1
+
+  # HackerNews Configuration
+  hackernews:
+    api-url: https://hn.algolia.com/api/v1
+
+  # Reddit Configuration
+  reddit:
+    client-id: ${REDDIT_CLIENT_ID:}
+    client-secret: ${REDDIT_CLIENT_SECRET:}
+    user-agent: TechInsightAI/1.0
+    api-url: https://oauth.reddit.com
+
+  # RSS Sources
+  rss:
+    sources:
+      - name: "AI News"
+        url: "https://feeds.feedburner.com/oreilly/radar"
+      - name: "Embedded Linux"
+        url: "https://www.linux.com/feed/"
+      - name: "Autonomous Vehicles"
+        url: "https://www.autonomousvehiclereview.com/feed"
+
+  # AI Configuration
+  ai:
+    model: gpt-3.5-turbo
+    max-tokens: 1000
+    temperature: 0.7
+    daily-brief-prompt: |
+      请对以下技术信息进行综合分析，生成一份今日技术动态摘要：
+      1. 提炼3-5个核心要点
+      2. 按重要性排序
+      3. 标注涉及的领域（AI/自动驾驶/嵌入式Linux）
+      4. 给出工程师建议
+
+  # Scheduler Configuration
+  scheduler:
+    enabled: true
+    cron: "0 0 6 * * ?"  # 每天早上6点执行
+    timezone: Asia/Shanghai
+
+  # Notification Configuration
+  notification:
+    enabled: ${NOTIFICATION_ENABLED:false}
+    to-email: ${NOTIFICATION_TO_EMAIL:admin@techinsight.com}
+    daily-budget-alert: ${DAILY_BUDGET_ALERT:10.0}  # $10
+
+# Management Endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
