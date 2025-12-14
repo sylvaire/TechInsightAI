@@ -43,13 +43,8 @@ public class ArticleController {
             @PathVariable Long id) {
         log.info("获取文章详情: id={}", id);
         return articleService.getArticleById(id)
-                .map(article -> {
-                    if (article != null) {
-                        return Result.success("获取成功", article);
-                    } else {
-                        return Result.notFound();
-                    }
-                })
+                .map(article -> Result.success("获取成功", article))
+                .defaultIfEmpty(Result.notFound())
                 .onErrorReturn(Result.error("获取文章详情失败"));
     }
 

@@ -2,6 +2,7 @@ package com.techinsight.service.impl;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.techinsight.service.CacheInfo;
 import com.techinsight.service.CacheService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -85,7 +86,7 @@ public class CacheServiceImpl implements CacheService {
                     if (keys.isEmpty()) {
                         return Mono.just(0L);
                     }
-                    return reactiveRedisTemplate.delete(keys)
+                    return reactiveRedisTemplate.delete(keys.toArray(new String[0]))
                             .doOnSuccess(count -> log.debug("批量删除缓存完成: pattern={}, count={}", pattern, count))
                             .doOnError(e -> log.error("批量删除缓存失败: pattern={}", pattern, e));
                 })
@@ -104,6 +105,7 @@ public class CacheServiceImpl implements CacheService {
     @Override
     public Mono<Long> getExpire(String key) {
         return reactiveRedisTemplate.getExpire(key)
+                .map(duration -> duration != null ? duration.getSeconds() : -1L)
                 .doOnError(e -> log.error("获取缓存过期时间失败: {}", key, e));
     }
 
@@ -122,9 +124,10 @@ public class CacheServiceImpl implements CacheService {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public <T> Mono<List<T>> getCachedArticles(String category, Class<T> type) {
         String key = "articles:" + (category == null ? "all" : category);
-        return get(key, new TypeReference<List<T>>() {}.getClass());
+        return get(key, List.class).map(list -> (List<T>) list);
     }
 
     @Override
@@ -134,9 +137,10 @@ public class CacheServiceImpl implements CacheService {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public <T> Mono<List<T>> getCachedSearchResults(String keyword, Class<T> type) {
         String key = "search:" + keyword;
-        return get(key, new TypeReference<List<T>>() {}.getClass());
+        return get(key, List.class).map(list -> (List<T>) list);
     }
 
     @Override
@@ -172,7 +176,8 @@ public class CacheServiceImpl implements CacheService {
                 .map(info -> {
                     CacheInfo cacheInfo = new CacheInfo();
                     try {
-                        String[] lines = info.split("\r\n");
+                        String infoStr = info.toString();
+                        String[] lines = infoStr.split("\r\n");
                         for (String line : lines) {
                             if (line.startsWith("used_memory_human:")) {
                                 cacheInfo.setUsedMemory(line.split(":")[1]);

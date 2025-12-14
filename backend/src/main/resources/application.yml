@@ -29,65 +29,16 @@ spring:
           min-idle: 0
           max-wait: -1ms
 
-  # OpenAI Configuration - 支持第三方接口
-  openai:
-    # API Key（必需）
-    api-key: ${OPENAI_API_KEY:your-openai-api-key}
-
-    # 第三方接口 Base URL（支持多种第三方服务）
-    # 官方接口：https://api.openai.com/v1
-    # Azure OpenAI：https://{resource-name}.openai.azure.com/openai/deployments/{deployment-name}
-    # 第三方代理接口：https://api.xx.com/v1
-    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
-
-    # 请求超时时间
-    timeout: ${OPENAI_TIMEOUT:30s}
-
-    # 最大重试次数
-    max-retries: ${OPENAI_MAX_RETRIES:3}
-
-    # 模型名称（根据第三方接口调整）
-    model: ${OPENAI_MODEL:gpt-3.5-turbo}
-
-    # 请求头（可添加第三方接口需要的额外头信息）
-    headers:
-      # 示例：添加自定义头
-      # X-Custom-Header: value
-      # Authorization: Bearer ${OPENAI_API_KEY}
-
-    # 代理配置（如果第三方接口需要代理）
-    proxy:
-      enabled: ${OPENAI_PROXY_ENABLED:false}
-      host: ${OPENAI_PROXY_HOST:}
-      port: ${OPENAI_PROXY_PORT:}
-      username: ${OPENAI_PROXY_USERNAME:}
-      password: ${OPENAI_PROXY_PASSWORD:}
-
-    # 连接池配置
-    connection-pool:
-      max-idle-connections: ${OPENAI_MAX_IDLE_CONNECTIONS:5}
-      keep-alive-duration: ${OPENAI_KEEP_ALIVE_DURATION:5m}
-
-    # 第三方接口特定配置
-    third-party:
-      # 是否为 Azure OpenAI
-      is-azure: ${OPENAI_IS_AZURE:false}
-      # Azure 特定配置
-      azure:
-        api-version: ${OPENAI_AZURE_API_VERSION:2023-12-01-preview}
-        resource-name: ${OPENAI_AZURE_RESOURCE_NAME:}
-        deployment-name: ${OPENAI_AZURE_DEPLOYMENT_NAME:}
-
-      # 是否为自定义第三方接口
-      is-custom: ${OPENAI_IS_CUSTOM:false}
-      # 自定义接口配置
-      custom:
-        # API 版本路径（例如：/v1, /api/v1等）
-        api-version-path: ${OPENAI_CUSTOM_API_VERSION_PATH:/v1}
-        # 是否需要在 URL 中包含模型名称
-        include-model-in-url: ${OPENAI_CUSTOM_INCLUDE_MODEL:true}
-        # 自定义请求格式
-        custom-request-format: ${OPENAI_CUSTOM_REQUEST_FORMAT:openai}
+  # Spring AI OpenAI Configuration
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:your-openai-api-key}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-3.5-turbo}
+          temperature: 0.7
+          max-tokens: 1000
 
   # Mail Configuration
   mail:

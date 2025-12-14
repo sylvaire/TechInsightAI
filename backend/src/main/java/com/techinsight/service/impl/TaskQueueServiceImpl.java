@@ -61,9 +61,10 @@ public class TaskQueueServiceImpl implements TaskQueueService {
     @Override
     public Flux<Object> getPendingTasks(String queueName, int count) {
         log.debug("获取待处理任务: queue={}, count={}", queueName, count);
-        return redisTemplate.opsForList()
-                .leftPop(PENDING_PREFIX + queueName, Duration.ofSeconds(1))
-                .repeatWhenLongStream(longStream -> longStream.take(count))
+        return Flux.range(0, count)
+                .flatMap(i -> redisTemplate.opsForList()
+                        .leftPop(PENDING_PREFIX + queueName, Duration.ofSeconds(1)))
+                .filter(java.util.Objects::nonNull)
                 .map(this::deserializeTask)
                 .doOnComplete(() -> log.debug("获取待处理任务完成: queue={}", queueName))
                 .doOnError(e -> log.error("获取待处理任务失败: queue={}", queueName, e));
@@ -121,20 +122,20 @@ public class TaskQueueServiceImpl implements TaskQueueService {
         String completedKey = COMPLETED_PREFIX + queueName;
         String failedKey = FAILED_PREFIX + queueName;
 
-        return redisTemplate.opsForList().size(pendingKey)
-                .zipWith(redisTemplate.opsForSet().size(processingKey))
-                .zipWith(redisTemplate.opsForSet().size(completedKey))
-                .zipWith(redisTemplate.opsForSet().size(failedKey))
-                .map(tuple -> {
-                    TaskStats stats = new TaskStats();
-                    stats.setQueueName(queueName);
-                    stats.setPendingCount(tuple.getT1().getT1());
-                    stats.setProcessingCount(tuple.getT1().getT2());
-                    stats.setCompletedCount(tuple.getT2().getT1());
-                    stats.setFailedCount(tuple.getT2().getT2());
-                    return stats;
-                })
-                .doOnError(e -> log.error("获取任务统计失败: {}", queueName, e));
+        return Mono.zip(
+                redisTemplate.opsForList().size(pendingKey),
+                redisTemplate.opsForSet().size(processingKey),
+                redisTemplate.opsForSet().size(completedKey),
+                redisTemplate.opsForSet().size(failedKey)
+        ).map(tuple -> {
+            TaskStats stats = new TaskStats();
+            stats.setQueueName(queueName);
+            stats.setPendingCount(tuple.getT1());
+            stats.setProcessingCount(tuple.getT2());
+            stats.setCompletedCount(tuple.getT3());
+            stats.setFailedCount(tuple.getT4());
+            return stats;
+        }).doOnError(e -> log.error("获取任务统计失败: {}", queueName, e));
     }
 
     /**

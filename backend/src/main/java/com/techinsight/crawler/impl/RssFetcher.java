@@ -101,7 +101,7 @@ public class RssFetcher extends BaseFetcher {
             // 作者
             String author = entry.getAuthor();
             if (author == null || author.isEmpty()) {
-                author = entry.getSource() != null ? entry.getSource().getValue() : "未知";
+                author = entry.getSource() != null ? entry.getSource().getTitle() : "未知";
             }
             article.setAuthor(author);
 
@@ -131,7 +131,7 @@ public class RssFetcher extends BaseFetcher {
 
             // 元数据
             java.util.Map<String, Object> metadata = new java.util.HashMap<>();
-            metadata.put("feed_title", entry.getSource() != null ? entry.getSource().getValue() : "");
+            metadata.put("feed_title", entry.getSource() != null ? entry.getSource().getTitle() : "");
             metadata.put("feed_url", sourceUrl);
             metadata.put("categories", entry.getCategories());
             metadata.put("guid", entry.getUri());

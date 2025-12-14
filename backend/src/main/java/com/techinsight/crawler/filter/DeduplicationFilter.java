@@ -110,7 +110,7 @@ public class DeduplicationFilter {
 
         Set<String> seenUrls = new HashSet<>();
         Set<String> seenTitles = new HashSet<>();
-        int duplicateCount = 0;
+        java.util.concurrent.atomic.AtomicInteger duplicateCount = new java.util.concurrent.atomic.AtomicInteger(0);
 
         List<FetchResult.FetchedArticle> deduplicated = articles.stream()
                 .filter(article -> {
@@ -138,7 +138,7 @@ public class DeduplicationFilter {
                     }
 
                     if (isDuplicate) {
-                        duplicateCount++;
+                        duplicateCount.incrementAndGet();
                         log.debug("发现重复文章: {}", title);
                     }
 
@@ -147,7 +147,7 @@ public class DeduplicationFilter {
                 .collect(Collectors.toList());
 
         log.debug("综合去重完成: {} -> {} (移除 {} 个重复)",
-                articles.size(), deduplicated.size(), duplicateCount);
+                articles.size(), deduplicated.size(), duplicateCount.get());
 
         return deduplicated;
     }

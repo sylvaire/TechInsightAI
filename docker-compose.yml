@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # PostgreSQL Database
   postgres:
@@ -133,7 +131,3 @@ volumes:
 networks:
   techinsight-network:
     driver: bridge
-
-# Development override (use: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up)
----
-# Development overrides (create docker-compose.dev.yml to use)

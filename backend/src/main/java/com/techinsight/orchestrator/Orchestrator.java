@@ -38,16 +38,7 @@ public class Orchestrator {
         OrchestrationResult result = new OrchestrationResult();
         result.setStartTime(LocalDateTime.now());
 
-        return Mono.fromCallable(() -> {
-                    try {
-                        // Step 1: 数据采集
-                        log.info("Step 1: 执行数据采集");
-                        return crawlerManager.crawlAll();
-                    } catch (Exception e) {
-                        log.error("数据采集失败", e);
-                        throw new RuntimeException("数据采集失败", e);
-                    }
-                })
+        return crawlerManager.crawlAll()
                 .flatMap(crawlResult -> {
                     result.setCrawlResult(crawlResult);
                     log.info("数据采集完成: 总计 {} 篇文章", crawlResult.getTotalArticles());
@@ -65,7 +56,8 @@ public class Orchestrator {
                                 result.setAiResult(aiResult);
                                 log.info("AI 处理完成: 成功 {}, 失败 {}",
                                         aiResult.getSuccessCount(), aiResult.getFailureCount());
-                            });
+                            })
+                            .thenReturn(result);
                 })
                 .flatMap(orchestrationResult -> {
                     // Step 3: 保存到数据库
@@ -104,14 +96,7 @@ public class Orchestrator {
         OrchestrationResult result = new OrchestrationResult();
         result.setStartTime(LocalDateTime.now());
 
-        return Mono.fromCallable(() -> {
-                    try {
-                        return crawlerManager.crawlBySource(sourceType);
-                    } catch (Exception e) {
-                        log.error("数据采集失败", e);
-                        throw new RuntimeException("数据采集失败", e);
-                    }
-                })
+        return crawlerManager.crawlBySource(sourceType)
                 .flatMap(crawlResult -> {
                     result.setCrawlResult(crawlResult);
                     log.info("数据采集完成: {} 篇文章", crawlResult.getTotalArticles());
@@ -123,7 +108,8 @@ public class Orchestrator {
                     }
 
                     return processWithAi(crawlResult)
-                            .doOnSuccess(aiResult -> result.setAiResult(aiResult));
+                            .doOnSuccess(aiResult -> result.setAiResult(aiResult))
+                            .thenReturn(result);
                 })
                 .flatMap(orchestrationResult -> saveToDatabase(orchestrationResult)
                         .doOnSuccess(saveResult -> result.setSaveResult(saveResult))
@@ -198,7 +184,7 @@ public class Orchestrator {
                     );
                     return saveResult;
                 })
-                .doOnSuccess(r -> log.info("数据库保存完成: 成功 {}, 失败 {}", r.getSavedCount(), r.getFailedCount()));
+                .doOnSuccess(r -> log.info("数据库保存完成: 成功 {}, 失败 {}", r.getSavedCount(), r.getAiFailureCount()));
     }
 
     /**

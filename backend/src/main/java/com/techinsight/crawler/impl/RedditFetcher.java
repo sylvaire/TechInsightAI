@@ -208,6 +208,12 @@ public class RedditFetcher extends BaseFetcher {
     }
 
     @Override
+    protected Mono<FetchResult> parseResponse(String responseBody) {
+        // Reddit 使用自定义解析，这里返回空结果
+        return Mono.just(FetchResult.success(List.of(), 0));
+    }
+
+    @Override
     public boolean isAvailable() {
         // Reddit API 不需要认证也可以访问，但有限制
         return true;

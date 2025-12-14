@@ -1,6 +1,7 @@
 package com.techinsight.ai;
 
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * @author TechInsight Team
  */
+@Slf4j
 @Component
 @Data
 public class TokenStats {

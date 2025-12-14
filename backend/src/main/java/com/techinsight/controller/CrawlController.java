@@ -59,19 +59,12 @@ public class CrawlController {
 
     @Operation(summary = "测试单个采集器")
     @PostMapping("/test/{sourceType}")
-    public Mono<Result<FetchResult>> testFetcher(
+    public Mono<Result<CrawlerManager.CrawlResult>> testFetcher(
             @Parameter(description = "数据源类型", required = true)
             @PathVariable String sourceType) {
         log.info("测试采集器: {}", sourceType);
         return crawlerManager.crawlBySource(sourceType)
-                .map(result -> {
-                    FetchResult fetchResult = result.getResults().get(sourceType);
-                    if (fetchResult != null) {
-                        return Result.success("测试成功", fetchResult);
-                    } else {
-                        return Result.error("未找到采集器: " + sourceType);
-                    }
-                })
+                .map(result -> Result.success("测试成功", result))
                 .onErrorReturn(Result.error("测试失败"));
     }
 

@@ -1,5 +1,6 @@
 package com.techinsight.notification;
 
+import com.techinsight.ai.TokenStats;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -228,7 +229,7 @@ TechInsight AI Platform
                     content.append(String.format("  - %s: %d tokens, $%.2f\n",
                             stat.getModel(),
                             stat.getTotalTokens(),
-                            stat.getTotalCost() / 100.0));
+                            stat.getTotalCost().longValue() / 100.0));
                 });
             }
 

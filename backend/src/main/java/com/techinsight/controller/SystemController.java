@@ -2,6 +2,7 @@ package com.techinsight.controller;
 
 import com.techinsight.ai.TokenStats;
 import com.techinsight.common.Result;
+import com.techinsight.service.CacheInfo;
 import com.techinsight.service.CacheService;
 import com.techinsight.scheduler.CrawlScheduler;
 import io.swagger.v3.oas.annotations.Operation;

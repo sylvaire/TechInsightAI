@@ -1,49 +1,38 @@
 package com.techinsight.ai.impl;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.theokanning.openai.OpenAiApi;
-import com.theokanning.openai.completion.CompletionChoice;
-import com.theokanning.openai.completion.CompletionRequest;
-import com.theokanning.openai.completion.chat.ChatCompletionChoice;
-import com.theokanning.openai.completion.chat.ChatCompletionRequest;
-import com.theokanning.openai.completion.chat.ChatMessage;
 import com.techinsight.ai.OpenAIService;
-import lombok.RequiredArgsConstructor;
+import com.techinsight.ai.TokenStats;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
-import retrofit2.HttpException;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * OpenAI 服务实现类
+ * OpenAI 服务实现类 - 基于 Spring AI
  *
  * @author TechInsight Team
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class OpenAIServiceImpl implements OpenAIService {
 
-    @Value("${techinsight.ai.model:gpt-3.5-turbo}")
+    @Value("${spring.ai.openai.chat.options.model:gpt-3.5-turbo}")
     private String model;
 
-    @Value("${techinsight.ai.max-tokens:1000}")
-    private int maxTokens;
-
-    @Value("${techinsight.ai.temperature:0.7}")
-    private double temperature;
-
-    private final OpenAiApi openAiApi;
-    private final ObjectMapper objectMapper;
+    private final ChatClient chatClient;
     private final TokenStats tokenStats;
+
+    public OpenAIServiceImpl(ChatClient chatClient, TokenStats tokenStats) {
+        this.chatClient = chatClient;
+        this.tokenStats = tokenStats;
+    }
 
     @Override
     public Mono<String> generateSummary(String content) {
@@ -52,9 +41,7 @@ public class OpenAIServiceImpl implements OpenAIService {
         }
 
         String prompt = buildSummaryPrompt(content);
-
-        return callOpenAI(prompt)
-                .map(response -> extractTextFromResponse(response))
+        return callSpringAI(prompt)
                 .doOnSuccess(summary -> log.info("摘要生成成功，长度: {}", summary.length()))
                 .doOnError(e -> log.error("摘要生成失败", e))
                 .retryWhen(getRetrySpec());
@@ -70,8 +57,7 @@ public class OpenAIServiceImpl implements OpenAIService {
     public Mono<String> classifyCategory(String title, String content) {
         String prompt = buildClassificationPrompt(title, content);
 
-        return callOpenAI(prompt)
-                .map(response -> extractTextFromResponse(response))
+        return callSpringAI(prompt)
                 .map(this::normalizeCategory)
                 .doOnSuccess(category -> log.info("分类结果: {}", category))
                 .doOnError(e -> log.error("分类失败", e))
@@ -82,8 +68,7 @@ public class OpenAIServiceImpl implements OpenAIService {
     public Mono<String> extractKeywords(String title, String content) {
         String prompt = buildKeywordsPrompt(title, content);
 
-        return callOpenAI(prompt)
-                .map(response -> extractTextFromResponse(response))
+        return callSpringAI(prompt)
                 .map(this::normalizeKeywords)
                 .doOnSuccess(keywords -> log.info("关键词提取: {}", keywords))
                 .doOnError(e -> log.error("关键词提取失败", e))
@@ -94,8 +79,7 @@ public class OpenAIServiceImpl implements OpenAIService {
     public Mono<String> evaluateDepthLevel(String title, String content) {
         String prompt = buildDepthPrompt(title, content);
 
-        return callOpenAI(prompt)
-                .map(response -> extractTextFromResponse(response))
+        return callSpringAI(prompt)
                 .map(this::normalizeDepthLevel)
                 .doOnSuccess(level -> log.info("技术深度: {}", level))
                 .doOnError(e -> log.error("技术深度评估失败", e))
@@ -110,8 +94,7 @@ public class OpenAIServiceImpl implements OpenAIService {
 
         String prompt = buildDailyBriefPrompt(articles);
 
-        return callOpenAI(prompt)
-                .map(response -> extractTextFromResponse(response))
+        return callSpringAI(prompt)
                 .doOnSuccess(brief -> log.info("日报生成成功，长度: {}", brief.length()))
                 .doOnError(e -> log.error("日报生成失败", e))
                 .retryWhen(getRetrySpec());
@@ -138,57 +121,44 @@ public class OpenAIServiceImpl implements OpenAIService {
                     return result;
                 })
                 .doOnSuccess(result -> log.info("文章分析完成: 分类={}, 关键词={}", result.getCategory(), result.getKeywords()))
-                .doOnError(e -> {
-                    log.error("文章分析失败", e);
-                    ArticleAnalysisResult result = new ArticleAnalysisResult();
-                    result.setSuccess(false);
-                    result.setError(e.getMessage());
-                })
+                .doOnError(e -> log.error("文章分析失败", e))
                 .retryWhen(getRetrySpec());
     }
 
     /**
-     * 调用 OpenAI API
+     * 调用 Spring AI
      */
-    private Mono<String> callOpenAI(String prompt) {
-        log.debug("发送 OpenAI 请求: {}", prompt.substring(0, Math.min(prompt.length(), 100)));
-
-        ChatCompletionRequest request = ChatCompletionRequest.builder()
-                .model(model)
-                .messages(Arrays.asList(
-                        new ChatMessage("user", prompt)
-                ))
-                .maxTokens(maxTokens)
-                .temperature(temperature)
-                .build();
+    private Mono<String> callSpringAI(String prompt) {
+        log.debug("发送 AI 请求: {}", prompt.substring(0, Math.min(prompt.length(), 100)));
 
         return Mono.fromCallable(() -> {
                     try {
-                        List<ChatCompletionChoice> choices = openAiApi.createChatCompletion(request).getChoices();
-                        if (choices != null && !choices.isEmpty()) {
-                            String response = choices.get(0).getMessage().getContent();
+                        ChatResponse response = chatClient.prompt()
+                                .user(prompt)
+                                .call()
+                                .chatResponse();
 
-                            // 统计 Token 使用量
+                        String content = response.getResult().getOutput().getContent();
+
+                        // 统计 Token 使用量
+                        if (response.getMetadata() != null && response.getMetadata().getUsage() != null) {
+                            var usage = response.getMetadata().getUsage();
                             tokenStats.recordUsage(
-                                    request.getMaxTokens(),
-                                    response.length(),
+                                    usage.getPromptTokens().intValue(),
+                                    usage.getGenerationTokens().intValue(),
                                     model
                             );
-
-                            return response;
-                        } else {
-                            throw new RuntimeException("OpenAI API 返回空响应");
                         }
-                    } catch (HttpException e) {
-                        log.error("OpenAI API 调用失败: HTTP {}", e.code(), e);
-                        throw new RuntimeException("OpenAI API 调用失败: " + e.message(), e);
+
+                        return extractTextFromResponse(content);
                     } catch (Exception e) {
-                        log.error("OpenAI API 调用异常", e);
-                        throw new RuntimeException("OpenAI API 调用异常", e);
+                        log.error("Spring AI 调用异常", e);
+                        throw new RuntimeException("AI 调用异常: " + e.getMessage(), e);
                     }
                 })
+                .subscribeOn(Schedulers.boundedElastic())
                 .timeout(Duration.ofSeconds(30))
-                .doOnError(e -> log.error("OpenAI 调用超时或失败", e));
+                .doOnError(e -> log.error("AI 调用超时或失败", e));
     }
 
     /**
@@ -198,7 +168,6 @@ public class OpenAIServiceImpl implements OpenAIService {
         if (response == null) {
             return "";
         }
-        // 移除可能的标记符号
         return response.replaceAll("```", "")
                 .replaceAll("\\n\\n", "\n")
                 .trim();
@@ -290,7 +259,7 @@ public class OpenAIServiceImpl implements OpenAIService {
      */
     private String buildDailyBriefPrompt(List<ArticleSummary> articles) {
         String articleList = articles.stream()
-                .limit(20) // 限制最多20篇文章
+                .limit(20)
                 .map(article -> String.format("""
                         标题：%s
                         来源：%s
@@ -315,20 +284,22 @@ public class OpenAIServiceImpl implements OpenAIService {
     /**
      * 获取重试配置
      */
-    private reactor.core.publisher.Operators.MonoOperator.RetrySpec getRetrySpec() {
+    private reactor.util.retry.Retry getRetrySpec() {
         return reactor.util.retry.Retry.backoff(3, Duration.ofSeconds(1))
                 .filter(this::isRetryableError)
-                .doAfterRetry(retrySignal -> log.warn("OpenAI 调用重试第 {} 次", retrySignal.totalRetriesInARow()));
+                .doAfterRetry(retrySignal -> log.warn("AI 调用重试第 {} 次", retrySignal.totalRetriesInARow()));
     }
 
     /**
      * 判断是否可重试的错误
      */
     private boolean isRetryableError(Throwable error) {
-        if (error instanceof HttpException) {
-            int code = ((HttpException) error).code();
-            // 5xx 错误和 429 (Too Many Requests) 可重试
-            return code >= 500 || code == 429;
+        String message = error.getMessage();
+        if (message != null) {
+            return message.contains("timeout") ||
+                    message.contains("429") ||
+                    message.contains("500") ||
+                    message.contains("503");
         }
         return false;
     }
@@ -357,7 +328,6 @@ public class OpenAIServiceImpl implements OpenAIService {
         if (keywords == null || keywords.trim().isEmpty()) {
             return "";
         }
-        // 清理和格式化关键词
         return keywords.replaceAll("[\\n\\r]", "")
                 .replaceAll("\\s+", " ")
                 .trim();

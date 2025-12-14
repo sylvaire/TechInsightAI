@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Article Mapper
@@ -40,4 +41,34 @@ public interface ArticleMapper extends BaseMapper<Article> {
      * 检查URL是否已存在
      */
     int selectCountByUrl(@Param("url") String url);
+
+    /**
+     * 批量插入文章
+     */
+    void batchInsertArticles(@Param("list") List<Article> articles);
+
+    /**
+     * 更新文章摘要
+     */
+    void updateArticleSummary(Map<String, Object> params);
+
+    /**
+     * 删除过期文章
+     */
+    int deleteExpiredArticles();
+
+    /**
+     * 统计今日文章数
+     */
+    int countTodayArticles();
+
+    /**
+     * 按分类统计文章数
+     */
+    int countByCategory(@Param("category") String category);
+
+    /**
+     * 获取最新文章
+     */
+    List<Article> selectLatestArticles();
 }

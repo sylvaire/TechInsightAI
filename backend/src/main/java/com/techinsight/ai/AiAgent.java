@@ -79,7 +79,7 @@ public class AiAgent {
                     failedResult.setError(e.getMessage());
                     return Mono.just(failedResult);
                 })
-                .timeout(reactor.core.publisher.Mono.just("timeout").delayElement(reactor.core.publisher.Sinks.EmitResult.FAIL_OVERFLOW).then(), java.time.Duration.ofSeconds(30))
+                .timeout(java.time.Duration.ofSeconds(30))
                 .onErrorResume(e -> {
                     log.error("AI 分析超时: {}", title, e);
                     AiAnalysisResult timeoutResult = new AiAnalysisResult();

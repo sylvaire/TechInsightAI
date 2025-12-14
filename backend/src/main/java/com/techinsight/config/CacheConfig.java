@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
@@ -83,9 +84,18 @@ public class CacheConfig {
 
     @Bean
     public ReactiveRedisTemplate<String, Object> reactiveRedisTemplate(
-            RedisConnectionFactory connectionFactory) {
-        return new ReactiveRedisTemplate<>(connectionFactory,
-                RedisSerializationContext.fromSerializer(new StringRedisSerializer()));
+            ReactiveRedisConnectionFactory connectionFactory) {
+        StringRedisSerializer keySerializer = new StringRedisSerializer();
+        Jackson2JsonRedisSerializer<Object> valueSerializer = new Jackson2JsonRedisSerializer<>(Object.class);
+
+        RedisSerializationContext<String, Object> serializationContext =
+                RedisSerializationContext.<String, Object>newSerializationContext(keySerializer)
+                        .hashKey(keySerializer)
+                        .hashValue(valueSerializer)
+                        .value(valueSerializer)
+                        .build();
+
+        return new ReactiveRedisTemplate<>(connectionFactory, serializationContext);
     }
 
     /**

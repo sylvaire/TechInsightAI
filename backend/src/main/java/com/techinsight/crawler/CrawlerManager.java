@@ -34,16 +34,16 @@ public class CrawlerManager {
 
         return Flux.fromIterable(fetchers)
                 .filter(Fetcher::isAvailable)
-                .flatMap(this::crawlSingle, 5) // 最多5个并发
+                .flatMap(this::crawlSingleInternal, 5) // 最多5个并发
                 .collectList()
                 .map(this::combineResults)
                 .doOnSuccess(result -> log.info("全平台采集完成: 总计 {} 篇文章", result.getTotalArticles()));
     }
 
     /**
-     * 执行单个采集器
+     * 执行单个采集器（内部使用）
      */
-    public Mono<CrawlResult> crawlSingle(Fetcher fetcher) {
+    private Mono<FetchResult> crawlSingleInternal(Fetcher fetcher) {
         log.info("开始采集: {}", fetcher.getName());
 
         long startTime = System.currentTimeMillis();
@@ -78,6 +78,23 @@ public class CrawlerManager {
     }
 
     /**
+     * 执行单个采集器
+     */
+    public Mono<CrawlResult> crawlSingle(Fetcher fetcher) {
+        return crawlSingleInternal(fetcher)
+                .map(result -> {
+                    CrawlResult crawlResult = new CrawlResult();
+                    if (result.isSuccess() && !result.getArticles().isEmpty()) {
+                        crawlResult.getResults().put(result.getArticles().get(0).getSource(), result);
+                    }
+                    crawlResult.setTotalArticles(result.getArticles().size());
+                    crawlResult.setSuccessCount(result.isSuccess() ? 1 : 0);
+                    crawlResult.setFailureCount(result.isSuccess() ? 0 : 1);
+                    return crawlResult;
+                });
+    }
+
+    /**
      * 按源类型采集
      */
     public Mono<CrawlResult> crawlBySource(String sourceType) {
@@ -86,13 +103,11 @@ public class CrawlerManager {
         return fetchers.stream()
                 .filter(f -> f.getSourceType().equalsIgnoreCase(sourceType))
                 .findFirst()
-                .map(fetcher -> crawlSingle(fetcher))
-                .orElse(Mono.just(FetchResult.failure("未找到采集器: " + sourceType)))
-                .map(result -> {
-                    CrawlResult crawlResult = new CrawlResult();
-                    crawlResult.getResults().put(sourceType, result);
-                    crawlResult.setTotalArticles(result.getArticles().size());
-                    return crawlResult;
+                .map(this::crawlSingle)
+                .orElseGet(() -> {
+                    CrawlResult emptyResult = new CrawlResult();
+                    emptyResult.setFailureCount(1);
+                    return Mono.just(emptyResult);
                 });
     }
 
