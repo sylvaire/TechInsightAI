@@ -79,26 +79,19 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n"
-    # 错误日志专用格式
     error: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n%ex"
   file:
     name: logs/techinsight.log
-    # 单个文件最大100MB
     max-size: 100MB
-    # 保留30天
     max-history: 30
-    # 总文件大小限制1GB
     total-size-cap: 1GB
   logback:
     rollingpolicy:
-      # 启用滚动文件
       max-file-size: 100MB
       max-history: 30
       total-size-cap: 1GB
-  # 结构化日志配置
   json:
     enabled: false
-  # 异步日志配置
   async:
     enabled: true
     queue-size: 1024
@@ -108,15 +101,11 @@ logging:
 techinsight:
   # 错误处理配置
   error:
-    # 是否发送错误邮件通知
     email-notification:
       enabled: false
       threshold: ERROR
-    # 错误日志级别
     log-level: WARN
-    # 是否记录堆栈跟踪
     stack-trace: true
-    # 敏感信息过滤
     sensitive-fields:
       - password
       - token
@@ -125,22 +114,18 @@ techinsight:
 
   # 日志配置
   logging:
-    # 请求日志
     request:
       enabled: true
       include-headers: true
       include-body: false
       max-body-size: 1024
-    # 响应日志
     response:
       enabled: true
       include-headers: false
       include-body: false
-    # 性能日志
     performance:
       enabled: true
       threshold-ms: 1000
-    # 数据库操作日志
     database:
       enabled: true
       slow-query-threshold-ms: 500
@@ -194,14 +179,14 @@ techinsight:
   # Scheduler Configuration
   scheduler:
     enabled: true
-    cron: "0 0 6 * * ?"  # 每天早上6点执行
+    cron: "0 0 6 * * ?"
     timezone: Asia/Shanghai
 
   # Notification Configuration
   notification:
     enabled: ${NOTIFICATION_ENABLED:false}
     to-email: ${NOTIFICATION_TO_EMAIL:admin@techinsight.com}
-    daily-budget-alert: ${DAILY_BUDGET_ALERT:10.0}  # $10
+    daily-budget-alert: ${DAILY_BUDGET_ALERT:10.0}
 
 # Management Endpoints
 management:
