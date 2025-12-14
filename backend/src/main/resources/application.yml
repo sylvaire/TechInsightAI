@@ -104,7 +104,7 @@ logging:
     queue-size: 1024
     discarding-threshold: 0
 
-# TechInsight 错误处理配置
+# TechInsight Specific Configuration
 techinsight:
   # 错误处理配置
   error:
@@ -145,8 +145,6 @@ techinsight:
       enabled: true
       slow-query-threshold-ms: 500
 
-# TechInsight Specific Configuration
-techinsight:
   # Crawler Configuration
   crawler:
     default-time-range: 24h
